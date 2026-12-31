@@ -104,6 +104,8 @@
   .copy:hover{color:var(--green); border-color:#a9c3ba; background:#f2f8f5}
   .copy.done{color:var(--good); border-color:#a8d2c1; background:#eaf7f1}
   .nick{font-size:15px; font-weight:600}
+  .off{font-size:12.5px; color:#7a877f; margin-top:1px}
+  .off b{font-weight:600; color:#4b5f57; margin-right:3px}
   .name{font-size:12.5px; color:var(--muted); word-break:break-all}
   .race{font-size:13px; color:#384842; margin-top:2px}
   .note{
@@ -263,6 +265,24 @@
   .roadmap{margin-top:18px}
   .roadmap-list{margin:0; padding-left:20px; font-size:13.5px; line-height:1.9; color:#33443d}
   .roadmap-list li{margin-bottom:2px}
+  .qr-tabs{display:flex; align-items:stretch; margin:12px 0 0; border-bottom:1px solid #e2ded2}
+  .qr-tab{flex:1; border:1px solid #e2ded2; border-bottom:none; background:#f3f0e6; border-radius:10px 10px 0 0; padding:9px 6px 8px; margin-right:6px; cursor:pointer; text-align:center; color:#5c6a63; font-size:13px; line-height:1.35; transition:.15s}
+  .qr-tab:last-child{margin-right:0}
+  .qr-tab b{display:block; font-size:14px; color:#22392f}
+  .qr-tab span{display:block; font-size:11.5px; color:#84918a; margin-top:2px}
+  .qr-tab.on{background:#fff; color:#123a30; box-shadow:0 -2px 0 var(--gold) inset; position:relative; top:1px}
+  .qr-tab.on b{color:#123a30}
+  .qr-tab.on span{color:#7a877f}
+  .qr-pane{margin-top:14px}
+  .qr-note{font-size:12px; color:#8a948d; line-height:1.7; margin-top:10px}
+  #batchModal .modal-box{width:min(560px,100%)}
+  .bm-list{max-height:46vh; overflow-y:auto; border:1px solid var(--line); border-radius:10px; padding:4px 10px; background:#fff}
+  .bm-row{display:flex; align-items:center; gap:8px; padding:7px 2px; border-bottom:1px dashed var(--line); cursor:pointer}
+  .bm-row:last-child{border-bottom:none}
+  .bm-row:hover{background:#f7f5ee}
+  .bm-row input{width:15px; height:15px; accent-color:#c19a3d; margin:0}
+  .bm-name{font-size:13.5px; color:#123a30; font-weight:600; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .bm-meta{font-size:11.5px; color:var(--muted); flex:none}
 </style>
 </head>
 <body>
@@ -296,6 +316,7 @@
     <button class="btn" id="btnAddCard" style="background:var(--gold);border-color:var(--gold);color:#231a05;font-weight:600">＋ 新增相卡</button>
     <button class="btn" id="btnEditInfo">编辑下方说明</button>
     <button class="btn" id="btnEditAnn">编辑公告</button>
+    <button class="btn" id="btnBatchName">批量改译名/昵称</button>
     <button class="btn" id="btnPublish" style="background:var(--green2);border-color:var(--green2);color:#f5f0e2;font-weight:600">生成发布版</button>
     <button class="btn btn-danger" id="btnReset">恢复默认数据</button>
     <button class="btn" id="btnDoneEdit">完成</button>
@@ -345,6 +366,7 @@
       <button class="btn lb-copy" id="lbCopy">复制编号</button>
       <button class="btn lb-copy" id="lbQr">查看 QR 码</button>
       <div class="nick" id="lbNick"></div>
+      <div class="off" id="lbOfficial" style="display:none"></div>
       <div class="name" id="lbName"></div>
       <div class="race" id="lbRace"></div>
       <div class="note" id="lbNote"></div>
@@ -374,8 +396,8 @@
         <input type="text" id="fName" placeholder="如 ユーバーレーベン">
       </div>
       <div class="field">
-        <label>译名 / 昵称</label>
-        <input type="text" id="fNick" placeholder="如 蕾贝">
+        <label>官方译名（可留空；无官方译名时用首个昵称作为译名）</label>
+        <input type="text" id="fOfficial" placeholder="如 春秋分（可留空）">
       </div>
     </div>
     <div class="field-row">
@@ -387,6 +409,10 @@
         <label>日期（按图片显示，用于排序）</label>
         <input type="date" id="fDate">
       </div>
+    </div>
+    <div class="field">
+      <label>昵称（可填多个，用 / 、 , 分开；第一个留作无官方译名时的译名）</label>
+      <input type="text" id="fNick" placeholder="如 蕾贝 / 贝贝 / 蕾宝">
     </div>
     <div class="field">
       <label>备注（可选）</label>
@@ -404,13 +430,24 @@
       </div>
     </div>
     <div class="field">
-      <label>QR 码（可选，上传从原网站保存或截图的二维码图片）</label>
+      <label>7-11 扫码版 QR 码（可选）</label>
       <div class="img-edit">
         <div class="pv"><img id="fQrPv" style="display:none" alt=""></div>
         <div class="ops">
           <input type="file" id="fQrFile" accept="image/*">
           <button class="btn btn-danger" id="fQrClear" type="button" style="display:none">移除二维码</button>
-          <span>原网站商品页点开 QR 码弹窗后截图即可</span>
+          <span>对应原站二维码弹窗里的 7-11 / セブン-イレブン</span>
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label>全家 / 罗森 QR 码（可选，内容番号版）</label>
+      <div class="img-edit">
+        <div class="pv"><img id="fQrLsPv" style="display:none" alt=""></div>
+        <div class="ops">
+          <input type="file" id="fQrLsFile" accept="image/*">
+          <button class="btn btn-danger" id="fQrLsClear" type="button" style="display:none">移除二维码</button>
+          <span>对应原站二维码弹窗里的 ファミリーマート／ローソン</span>
         </div>
       </div>
     </div>
@@ -432,6 +469,29 @@
     <div class="modal-actions">
       <button class="btn" id="btnAnnCancel">取消</button>
       <button class="btn btn-primary" id="btnAnnSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="batchModal">
+  <div class="modal-box">
+    <h3>批量修改译名 / 昵称</h3>
+    <div class="modal-hint">勾选日文名（可多个），下面填好内容点应用，所有日文名相同的相卡都会一起更新。不填的字段保持不变。</div>
+    <div class="field">
+      <label>日文名（勾选要修改的）</label>
+      <div class="bm-list" id="bmList"></div>
+    </div>
+    <div class="field">
+      <label>官方译名（留空表示不修改）</label>
+      <input type="text" id="bmOfficial" placeholder="如 春秋分">
+    </div>
+    <div class="field">
+      <label>昵称（多个用 / 、 , 分开；留空表示不修改）</label>
+      <input type="text" id="bmNick" placeholder="如 蕾贝 / 贝贝">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="bmCancel">取消</button>
+      <button class="btn btn-primary" id="bmApply">应用</button>
     </div>
   </div>
 </div>
@@ -467,9 +527,22 @@
     <button class="qr-close" id="qrClose" title="关闭">✕</button>
     <div class="qr-tip-jp">マルチコピー機にQRコードをかざすと、コンテンツがプリントできます。</div>
     <div class="qr-tip-cn">用便利店多功能复印机扫码区读取此二维码，即可找到并打印这张相卡</div>
-    <div class="qr-code-wrap">
-      <img id="qrImg" alt="QR码" style="display:none">
-      <div class="qr-empty" id="qrEmpty" style="display:none">这张相卡还没有上传二维码。<br>进入「维护数据」→ 编辑 → 上传从原网站保存的二维码图片即可。</div>
+    <div class="qr-tabs" id="qrTabs">
+      <button type="button" class="qr-tab on" data-qr-tab="fx"><b>7-11</b><span>扫码版</span></button>
+      <button type="button" class="qr-tab" data-qr-tab="ls"><b>全家 · 罗森</b><span>内容番号版</span></button>
+    </div>
+    <div class="qr-pane" id="qrPaneFx">
+      <div class="qr-code-wrap">
+        <img id="qrImg" alt="QR码" style="display:none">
+        <div class="qr-empty" id="qrEmpty" style="display:none">这张相卡还没有 7-11 二维码。<br>进入「维护数据」→ 编辑 → 上传从原网站保存的二维码图片即可。</div>
+      </div>
+    </div>
+    <div class="qr-pane" id="qrPaneLs" style="display:none">
+      <div class="qr-code-wrap">
+        <img id="qrImgLs" alt="全家/罗森 QR码" style="display:none">
+        <div class="qr-empty" id="qrEmptyLs" style="display:none">这张相卡还没有 全家/罗森 二维码。<br>进入「维护数据」→ 编辑 → 上传「全家/罗森」二维码即可。</div>
+      </div>
+      <div class="qr-note">扫不出时，可在机器上直接输入内容番号（卡片上的编号）打印。</div>
     </div>
     <div class="qr-caption" id="qrCaption"></div>
   </div>
@@ -478,7 +551,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const DEFAULT_DATA = {"series":["相卡","スポプリ","船·麦昆·老黄金"],"cards":[{"id":"c1798447126197413","series":"スポプリ","code":"SPP24428","name":"コガネノソラ","nick":"金空","race":"","note":"","img":"img/01_SPP24428.webp","date":"2024-04-28","qr":"img/qr_01_SPP24428.png"},{"id":"c1798447151425865","series":"スポプリ","code":"SPP26419","name":"コガネノソラ","nick":"金空","race":"26福岛牝马","note":"復活の時（1、2）","img":"img/02_SPP26419.webp","date":"2026-04-19","qr":"img/qr_02_SPP26419.png"},{"id":"c1798447236296974","series":"スポプリ","code":"SPP26419","name":"コガネノソラ","nick":"金空","race":"26福岛牝马","note":"復活の時（1、2）","img":"img/03_SPP26419.webp","date":"2026-04-19","qr":"img/qr_03_SPP26419.png"},{"id":"c1798444159729504","series":"スポプリ","code":"SPP25615","name":"メイショウタバル","nick":"田原","race":"25宝塚","note":"千両役者（1、2、3）","img":"img/04_SPP25615.webp","date":"2025-06-15","qr":"img/qr_04_SPP25615.png"},{"id":"c1798445572473641","series":"スポプリ","code":"SPP25615","name":"メイショウタバル","nick":"田原","race":"25宝塚","note":"千両役者（1、2、3）","img":"img/05_SPP25615.webp","date":"2025-06-15","qr":"img/qr_05_SPP25615.png"},{"id":"c1798444555468412","series":"スポプリ","code":"SPP25615","name":"メイショウタバル","nick":"田原","race":"25宝塚","note":"千両役者（1、2、3）","img":"img/06_SPP25615.webp","date":"2025-06-15","qr":"img/qr_06_SPP25615.png"},{"id":"c1798445914380169","series":"スポプリ","code":"SPP25C27","name":"メイショウタバル","nick":"田原","race":"25有马","note":"小田和lazy哥","img":"img/07_SPP25C27.webp","date":"2025-12-27","qr":"img/qr_07_SPP25C27.png"},{"id":"c1798446954193669","series":"スポプリ","code":"SPP25C27","name":"マイネルエンペラー","nick":"小皇帝","race":"25有马","note":"小田和lazy哥","img":"img/08_SPP25C27.webp","date":"2025-12-27","qr":"img/qr_08_SPP25C27.png"},{"id":"c1798446853397344","series":"スポプリ","code":"SPP26C26","name":"メイショウタバル","nick":"田原","race":"26有马","note":"","img":"img/09_SPP26C26.webp","date":"2026-12-26","qr":"img/qr_09_SPP26C26.png"},{"id":"c1798445991884172","series":"スポプリ","code":"SPP26614","name":"メイショウタバル","nick":"田原","race":"26宝塚","note":"史上3頭目の連覇（01、03、04、06、07）","img":"img/10_SPP26614.webp","date":"2026-06-14","qr":"img/qr_10_SPP26614.png"},{"id":"c1798446685010262","series":"スポプリ","code":"SPP26614","name":"メイショウタバル","nick":"田原","race":"26宝塚","note":"史上3頭目の連覇（01、03、04、06、07）","img":"img/11_SPP26614.webp","date":"2026-06-14","qr":"img/qr_11_SPP26614.png"},{"id":"c1798446754749428","series":"スポプリ","code":"SPP26614","name":"メイショウタバル","nick":"田原","race":"26宝塚","note":"史上3頭目の連覇（01、03、04、06、07）","img":"img/12_SPP26614.webp","date":"2026-06-14","qr":"img/qr_12_SPP26614.png"},{"id":"c179844677944639","series":"スポプリ","code":"SPP26614","name":"メイショウタバル","nick":"田原","race":"26宝塚","note":"史上3頭目の連覇（01、03、04、06、07）","img":"img/13_SPP26614.webp","date":"2026-06-14","qr":"img/qr_13_SPP26614.png"},{"id":"c1798446791933953","series":"スポプリ","code":"SPP26614","name":"メイショウタバル","nick":"田原","race":"26宝塚","note":"史上3頭目の連覇（01、03、04、06、07）","img":"img/14_SPP26614.webp","date":"2026-06-14","qr":"img/qr_14_SPP26614.png"},{"id":"c179843998401163","series":"相卡","code":"GLP01312","name":"メイショウタバル","nick":"田原","race":"25宝塚","note":"","img":"img/15_GLP01312.webp","date":"2025-06-15","qr":"img/qr_15_GLP01312.png"},{"id":"c1798439954000594","series":"相卡","code":"GLP01313","name":"メイショウタバル","nick":"田原","race":"25宝塚","note":"","img":"img/16_GLP01313.webp","date":"2025-06-15","qr":"img/qr_16_GLP01313.png"},{"id":"c1798439762400635","series":"相卡","code":"GLP01482","name":"コガネノソラ","nick":"金空","race":"26福岛牝马s","note":"","img":"img/17_GLP01482.webp","date":"2026-04-19","qr":"img/qr_17_GLP01482.png"},{"id":"c1798439680255398","series":"相卡","code":"GLP01519","name":"メイショウタバル","nick":"田原","race":"26宝塚","note":"","img":"img/18_GLP01519.webp","date":"2026-06-14","qr":"img/qr_18_GLP01519.png"},{"id":"c1798439636261720","series":"相卡","code":"GLP01518","name":"メイショウタバル","nick":"田原","race":"26宝塚","note":"","img":"img/19_GLP01518.webp","date":"2026-06-14","qr":"img/qr_19_GLP01518.png"},{"id":"相卡_GLP00147","series":"相卡","code":"GLP00147","name":"ブラックホール","nick":"黑洞","race":"19札幌2岁s","note":"","img":"img/20_GLP00147.webp","date":"2019-08-31","qr":"img/qr_20_GLP00147.png"},{"id":"相卡_GLP00439","series":"相卡","code":"GLP00439","name":"ユーバーレーベン","nick":"蕾贝","race":"21橡树","note":"","img":"img/21_GLP00439.webp","date":"2021-05-23","qr":"img/qr_21_GLP00439.png"},{"id":"相卡_GLP00440","series":"相卡","code":"GLP00440","name":"ユーバーレーベン","nick":"蕾贝","race":"21橡树","note":"","img":"img/22_GLP00440.webp","date":"2021-05-23","qr":"img/qr_22_GLP00440.png"},{"id":"相卡_GLP00445","series":"相卡","code":"GLP00445","name":"ウインキートス","nick":"ki酱","race":"21目黑纪念","note":"这张机器显示是德比\n还以为看错","img":"img/23_GLP00445.webp","date":"2021-05-30","qr":"img/qr_23_GLP00445.png"},{"id":"c1798449113386666","series":"スポプリ","code":"SPP21C25","name":"ウインキートス","nick":"ki酱","race":"21有马","note":"","img":"img/24_SPP21C25.webp","date":"2021-12-25","qr":"img/qr_24_SPP21C25.png"},{"id":"相卡_GLP00635","series":"相卡","code":"GLP00635","name":"ウインマイティー","nick":"麦提","race":"22美人鱼s","note":"","img":"img/25_GLP00635.webp","date":"2022-06-19","qr":"img/qr_25_GLP00635.png"},{"id":"c1798448944512351","series":"スポプリ","code":"SPP22619","name":"ウインマイティー","nick":"麦提","race":"22美人鱼s","note":"","img":"img/26_SPP22619.webp","date":"2022-06-19","qr":"img/qr_26_SPP22619.png"},{"id":"c1798448990059724","series":"スポプリ","code":"SPP22C24","name":"ウインマイティー","nick":"麦提","race":"22美人鱼s","note":"","img":"img/27_SPP22C24.webp","date":"2022-12-24","qr":"img/qr_27_SPP22C24.png"},{"id":"相卡_GLP00821","series":"相卡","code":"GLP00821","name":"ゴールデンハインド","nick":"金雌鹿","race":"23花仙锦标","note":"","img":"img/28_GLP00821.webp","date":"2023-04-23","qr":"img/qr_28_GLP00821.png"},{"id":"c1798448806339410","series":"スポプリ","code":"SPP23423","name":"ゴールデンハインド","nick":"金雌鹿","race":"23花仙锦标","note":"いざ大舞台へ（1、2）","img":"img/29_SPP23423.webp","date":"2023-04-23","qr":"img/qr_29_SPP23423.png"},{"id":"c179844887767219","series":"スポプリ","code":"SPP23423","name":"ゴールデンハインド","nick":"金雌鹿","race":"23花仙锦标","note":"いざ大舞台へ（1、2）","img":"img/30_SPP23423.webp","date":"2023-04-23","qr":"img/qr_30_SPP23423.png"},{"id":"相卡_GLP00954","series":"相卡","code":"GLP00954","name":"マイネルグロン","nick":"古隆","race":"23东京ハイジャンプ","note":"","img":"img/31_GLP00954.webp","date":"2023-10-15","qr":"img/qr_31_GLP00954.png"},{"id":"相卡_GLP01017","series":"相卡","code":"GLP01017","name":"マイネルグロン","nick":"古隆","race":"23中山大障碍","note":"","img":"img/32_GLP01017.webp","date":"2023-12-23","qr":"img/qr_32_GLP01017.png"},{"id":"c1798448726524925","series":"スポプリ","code":"SPP23C23","name":"マイネルグロン","nick":"古隆","race":"23中山大障碍","note":"","img":"img/33_SPP23C23.webp","date":"2023-12-23","qr":"img/qr_33_SPP23C23.png"},{"id":"相卡_GLP01054","series":"相卡","code":"GLP01054","name":"マイネルグロン","nick":"古隆","race":"24阪神スプリングJ","note":"","img":"img/34_GLP01054.webp","date":"2024-03-09","qr":"img/qr_34_GLP01054.png"},{"id":"c1798448514468622","series":"スポプリ","code":"SPP24309","name":"マイネルグロン","nick":"古隆","race":"24阪神スプリングJ","note":"圧勝（1、2）","img":"img/35_SPP24309.webp","date":"2024-03-09","qr":"img/qr_35_SPP24309.png"},{"id":"c1798448578848391","series":"スポプリ","code":"SPP24309","name":"マイネルグロン","nick":"古隆","race":"24阪神スプリングJ","note":"圧勝（1、2）","img":"img/36_SPP24309.webp","date":"2024-03-09","qr":"img/qr_36_SPP24309.png"},{"id":"c1798448592004143","series":"スポプリ","code":"SPP24109","name":"マイネルグロン","nick":"古隆","race":"年度障碍马","note":"","img":"img/37_SPP24109.webp","date":"2024-01-09","qr":"img/qr_37_SPP24109.png"},{"id":"相卡_GLP01063","series":"相卡","code":"GLP01063","name":"メイショウタバル","nick":"田原","race":"24每日杯","note":"","img":"img/38_GLP01063.webp","date":"2024-03-23","qr":"img/qr_38_GLP01063.png"},{"id":"相卡_GLP01130","series":"相卡","code":"GLP01130","name":"コガネノソラ","nick":"金空","race":"24皇后锦标","note":"","img":"img/39_GLP01130.webp","date":"2024-07-28","qr":"img/qr_39_GLP01130.png"},{"id":"相卡_GLP01155","series":"相卡","code":"GLP01155","name":"メイショウタバル","nick":"田原","race":"24神户新闻杯","note":"","img":"img/40_GLP01155.webp","date":"2024-09-22","qr":"img/qr_40_GLP01155.png"},{"id":"相卡_GLP01224","series":"相卡","code":"GLP01224","name":"フェアエールング","nick":"尊敬","race":"25小仓牝马","note":"买大女士送金空的头","img":"img/41_GLP01224.webp","date":"2025-01-25","qr":"img/qr_41_GLP01224.png"},{"id":"c1798447491207642","series":"スポプリ","code":"SPP25125","name":"フェアエールング","nick":"尊敬","race":"25小仓牝马","note":"","img":"img/42_SPP25125.webp","date":"2025-01-25","qr":"img/qr_42_SPP25125.png"},{"id":"相卡_GLP01258","series":"相卡","code":"GLP01258","name":"マイネルエンペラー","nick":"小皇帝","race":"25日经赏","note":"","img":"img/43_GLP01258.webp","date":"2025-03-29","qr":"img/qr_43_GLP01258.png"},{"id":"スポプリ_SPP24323","series":"スポプリ","code":"SPP24323","name":"メイショウタバル","nick":"田原","race":"24每日杯","note":"","img":"img/44_SPP24323.webp","date":"2024-03-23","qr":"img/qr_44_SPP24323.png"},{"id":"スポプリ_SPP24916","series":"スポプリ","code":"SPP24916","name":"ゴージャス","nick":"华丽","race":"新马战","note":"","img":"img/45_SPP24916.webp","date":"2024-09-16","qr":"img/qr_45_SPP24916.png"},{"id":"スポプリ_SPP24922","series":"スポプリ","code":"SPP24922","name":"メイショウタバル","nick":"田原","race":"24神户新闻杯","note":"","img":"img/46_SPP24922.webp","date":"2024-09-22","qr":"img/qr_46_SPP24922.png"},{"id":"スポプリ_SPP25329","series":"スポプリ","code":"SPP25329","name":"マイネルエンペラー","nick":"小皇帝","race":"25日经赏","note":"","img":"img/47_SPP25329.webp","date":"2025-03-29","qr":"img/qr_47_SPP25329.png"},{"id":"麦昆·老黄金_GLP00642","series":"船·麦昆·老黄金","code":"GLP00642","name":"ステイゴールド","nick":"老黄金","race":"01香港瓶","note":"","img":"img/48_GLP00642.webp","date":"2022-07-04","qr":"img/qr_48_GLP00642.png"},{"id":"麦昆·老黄金_GLP00825","series":"船·麦昆·老黄金","code":"GLP00825","name":"メジロマックイーン","nick":"麦昆","race":"91天春","note":"","img":"img/49_GLP00825.webp","date":"2023-04-24","qr":"img/qr_49_GLP00825.png"},{"id":"麦昆·老黄金_GLP00809","series":"船·麦昆·老黄金","code":"GLP00809","name":"ゴールドシップ","nick":"船","race":"12皋月","note":"","img":"img/50_GLP00809.webp","date":"2023-04-10","qr":"img/qr_50_GLP00809.png"},{"id":"麦昆·老黄金_GLP00924","series":"船·麦昆·老黄金","code":"GLP00924","name":"ゴールドシップ","nick":"船","race":"12菊花","note":"","img":"img/51_GLP00924.webp","date":"2023-09-13","qr":"img/qr_51_GLP00924.png"},{"id":"麦昆·老黄金_GLP01015","series":"船·麦昆·老黄金","code":"GLP01015","name":"ゴールドシップ","nick":"船","race":"12有马","note":"","img":"img/52_GLP01015.webp","date":"2023-12-18","qr":"img/qr_52_GLP01015.png"}],"prices":[{"label":"相卡 · L判（5寸）","price":"300円"},{"label":"相卡 · 2L判（7寸）","price":"500円"},{"label":"スポプリ · A4光泽纸","price":"250円"},{"label":"スポプリ · A3普通纸","price":"250円"}],"links":[{"label":"官方打印说明（教程）","url":"https://www.e-printservice.net/shohin/number"},{"label":"所有相卡地址","url":"https://www.e-printservice.net/content_detail/gallop-photo"},{"label":"スポプリ所有打印","url":"https://www.e-printservice.net/content_detail/spopri"}],"tips":[{"title":"相卡（GLP 编号）","items":["请选择日语，偷懒用中文，没有打印相卡的选项","准备大量硬币：711 只收 500 / 100 / 50 / 10 的硬币，不过可以刷 711 的 nanaco 卡","罗森可以收 1000 日元，硬币可收同上","全家可以收 1000 日元，硬币可收同上","daliy 只收硬币，硬币可收同上","打印相卡非常耗时间，建议挑个自己空的时间段","新增的 QR 打印码很方便，非常推荐"]},{"title":"スポプリ（SPP 编号）","items":["操作方法与相卡一样，输入编号即可","像素比较低，想象一下小图片硬要打成 A4 大小的感觉","输入编号后，是当天所有可以印的页面，需要核对标题选择想打的"]}],"mergedDefaults":true,"announce":"已为全部相卡与スポプリ维护 QR 码（7-11 扫码打印）。扫码打印很耗时间，建议留出充足时间；请使用日语界面。","upcoming":["优化搜索条件","增加实物图展示","增加中文版使用说明"]};
+const DEFAULT_DATA = {"series":["相卡","スポプリ","船·麦昆·老黄金"],"cards":[{"id":"c1798447126197413","series":"スポプリ","code":"SPP24428","name":"コガネノソラ","race":"","note":"","img":"img/01_SPP24428.webp","date":"2024-04-28","qr":"img/qr_01_SPP24428.png","qr_ls":"img/qrls_01_SPP24428.png","nicks":["金空"],"official":""},{"id":"c1798447151425865","series":"スポプリ","code":"SPP26419","name":"コガネノソラ","race":"26福岛牝马","note":"復活の時（1、2）","img":"img/02_SPP26419.webp","date":"2026-04-19","qr":"img/qr_02_SPP26419.png","qr_ls":"img/qrls_02_SPP26419.png","nicks":["金空"],"official":""},{"id":"c1798447236296974","series":"スポプリ","code":"SPP26419","name":"コガネノソラ","race":"26福岛牝马","note":"復活の時（1、2）","img":"img/03_SPP26419.webp","date":"2026-04-19","qr":"img/qr_03_SPP26419.png","qr_ls":"img/qrls_03_SPP26419.png","nicks":["金空"],"official":""},{"id":"c1798444159729504","series":"スポプリ","code":"SPP25615","name":"メイショウタバル","race":"25宝塚","note":"千両役者（1、2、3）","img":"img/04_SPP25615.webp","date":"2025-06-15","qr":"img/qr_04_SPP25615.png","qr_ls":"img/qrls_04_SPP25615.png","nicks":["田原"],"official":""},{"id":"c1798445572473641","series":"スポプリ","code":"SPP25615","name":"メイショウタバル","race":"25宝塚","note":"千両役者（1、2、3）","img":"img/05_SPP25615.webp","date":"2025-06-15","qr":"img/qr_05_SPP25615.png","qr_ls":"img/qrls_05_SPP25615.png","nicks":["田原"],"official":""},{"id":"c1798444555468412","series":"スポプリ","code":"SPP25615","name":"メイショウタバル","race":"25宝塚","note":"千両役者（1、2、3）","img":"img/06_SPP25615.webp","date":"2025-06-15","qr":"img/qr_06_SPP25615.png","qr_ls":"img/qrls_06_SPP25615.png","nicks":["田原"],"official":""},{"id":"c1798445914380169","series":"スポプリ","code":"SPP25C27","name":"メイショウタバル","race":"25有马","note":"小田和lazy哥","img":"img/07_SPP25C27.webp","date":"2025-12-27","qr":"img/qr_07_SPP25C27.png","qr_ls":"img/qrls_07_SPP25C27.png","nicks":["田原"],"official":""},{"id":"c1798446954193669","series":"スポプリ","code":"SPP25C27","name":"マイネルエンペラー","race":"25有马","note":"小田和lazy哥","img":"img/08_SPP25C27.webp","date":"2025-12-27","qr":"img/qr_08_SPP25C27.png","qr_ls":"img/qrls_08_SPP25C27.png","nicks":["小皇帝"],"official":""},{"id":"c1798446853397344","series":"スポプリ","code":"SPP26C26","name":"メイショウタバル","race":"26有马","note":"","img":"img/09_SPP26C26.webp","date":"2026-12-26","qr":"img/qr_09_SPP26C26.png","qr_ls":"img/qrls_09_SPP26C26.png","nicks":["田原"],"official":""},{"id":"c1798445991884172","series":"スポプリ","code":"SPP26614","name":"メイショウタバル","race":"26宝塚","note":"史上3頭目の連覇（01、03、04、06、07）","img":"img/10_SPP26614.webp","date":"2026-06-14","qr":"img/qr_10_SPP26614.png","qr_ls":"img/qrls_10_SPP26614.png","nicks":["田原"],"official":""},{"id":"c1798446685010262","series":"スポプリ","code":"SPP26614","name":"メイショウタバル","race":"26宝塚","note":"史上3頭目の連覇（01、03、04、06、07）","img":"img/11_SPP26614.webp","date":"2026-06-14","qr":"img/qr_11_SPP26614.png","qr_ls":"img/qrls_11_SPP26614.png","nicks":["田原"],"official":""},{"id":"c1798446754749428","series":"スポプリ","code":"SPP26614","name":"メイショウタバル","race":"26宝塚","note":"史上3頭目の連覇（01、03、04、06、07）","img":"img/12_SPP26614.webp","date":"2026-06-14","qr":"img/qr_12_SPP26614.png","qr_ls":"img/qrls_12_SPP26614.png","nicks":["田原"],"official":""},{"id":"c179844677944639","series":"スポプリ","code":"SPP26614","name":"メイショウタバル","race":"26宝塚","note":"史上3頭目の連覇（01、03、04、06、07）","img":"img/13_SPP26614.webp","date":"2026-06-14","qr":"img/qr_13_SPP26614.png","qr_ls":"img/qrls_13_SPP26614.png","nicks":["田原"],"official":""},{"id":"c1798446791933953","series":"スポプリ","code":"SPP26614","name":"メイショウタバル","race":"26宝塚","note":"史上3頭目の連覇（01、03、04、06、07）","img":"img/14_SPP26614.webp","date":"2026-06-14","qr":"img/qr_14_SPP26614.png","qr_ls":"img/qrls_14_SPP26614.png","nicks":["田原"],"official":""},{"id":"c179843998401163","series":"相卡","code":"GLP01312","name":"メイショウタバル","race":"25宝塚","note":"","img":"img/15_GLP01312.webp","date":"2025-06-15","qr":"img/qr_15_GLP01312.png","qr_ls":"img/qrls_15_GLP01312.png","nicks":["田原"],"official":""},{"id":"c1798439954000594","series":"相卡","code":"GLP01313","name":"メイショウタバル","race":"25宝塚","note":"","img":"img/16_GLP01313.webp","date":"2025-06-15","qr":"img/qr_16_GLP01313.png","qr_ls":"img/qrls_16_GLP01313.png","nicks":["田原"],"official":""},{"id":"c1798439762400635","series":"相卡","code":"GLP01482","name":"コガネノソラ","race":"26福岛牝马s","note":"","img":"img/17_GLP01482.webp","date":"2026-04-19","qr":"img/qr_17_GLP01482.png","qr_ls":"img/qrls_17_GLP01482.png","nicks":["金空"],"official":""},{"id":"c1798439680255398","series":"相卡","code":"GLP01519","name":"メイショウタバル","race":"26宝塚","note":"","img":"img/18_GLP01519.webp","date":"2026-06-14","qr":"img/qr_18_GLP01519.png","qr_ls":"img/qrls_18_GLP01519.png","nicks":["田原"],"official":""},{"id":"c1798439636261720","series":"相卡","code":"GLP01518","name":"メイショウタバル","race":"26宝塚","note":"","img":"img/19_GLP01518.webp","date":"2026-06-14","qr":"img/qr_19_GLP01518.png","qr_ls":"img/qrls_19_GLP01518.png","nicks":["田原"],"official":""},{"id":"相卡_GLP00147","series":"相卡","code":"GLP00147","name":"ブラックホール","race":"19札幌2岁s","note":"","img":"img/20_GLP00147.webp","date":"2019-08-31","qr":"img/qr_20_GLP00147.png","qr_ls":"img/qrls_20_GLP00147.png","nicks":["黑洞"],"official":""},{"id":"相卡_GLP00439","series":"相卡","code":"GLP00439","name":"ユーバーレーベン","race":"21橡树","note":"","img":"img/21_GLP00439.webp","date":"2021-05-23","qr":"img/qr_21_GLP00439.png","qr_ls":"img/qrls_21_GLP00439.png","nicks":["蕾贝"],"official":""},{"id":"相卡_GLP00440","series":"相卡","code":"GLP00440","name":"ユーバーレーベン","race":"21橡树","note":"","img":"img/22_GLP00440.webp","date":"2021-05-23","qr":"img/qr_22_GLP00440.png","qr_ls":"img/qrls_22_GLP00440.png","nicks":["蕾贝"],"official":""},{"id":"相卡_GLP00445","series":"相卡","code":"GLP00445","name":"ウインキートス","race":"21目黑纪念","note":"这张机器显示是德比\n还以为看错","img":"img/23_GLP00445.webp","date":"2021-05-30","qr":"img/qr_23_GLP00445.png","qr_ls":"img/qrls_23_GLP00445.png","nicks":["ki酱"],"official":""},{"id":"c1798449113386666","series":"スポプリ","code":"SPP21C25","name":"ウインキートス","race":"21有马","note":"","img":"img/24_SPP21C25.webp","date":"2021-12-25","qr":"img/qr_24_SPP21C25.png","qr_ls":"img/qrls_24_SPP21C25.png","nicks":["ki酱"],"official":""},{"id":"相卡_GLP00635","series":"相卡","code":"GLP00635","name":"ウインマイティー","race":"22美人鱼s","note":"","img":"img/25_GLP00635.webp","date":"2022-06-19","qr":"img/qr_25_GLP00635.png","qr_ls":"img/qrls_25_GLP00635.png","nicks":["麦提"],"official":""},{"id":"c1798448944512351","series":"スポプリ","code":"SPP22619","name":"ウインマイティー","race":"22美人鱼s","note":"","img":"img/26_SPP22619.webp","date":"2022-06-19","qr":"img/qr_26_SPP22619.png","qr_ls":"img/qrls_26_SPP22619.png","nicks":["麦提"],"official":""},{"id":"c1798448990059724","series":"スポプリ","code":"SPP22C24","name":"ウインマイティー","race":"22美人鱼s","note":"","img":"img/27_SPP22C24.webp","date":"2022-12-24","qr":"img/qr_27_SPP22C24.png","qr_ls":"img/qrls_27_SPP22C24.png","nicks":["麦提"],"official":""},{"id":"相卡_GLP00821","series":"相卡","code":"GLP00821","name":"ゴールデンハインド","race":"23花仙锦标","note":"","img":"img/28_GLP00821.webp","date":"2023-04-23","qr":"img/qr_28_GLP00821.png","qr_ls":"img/qrls_28_GLP00821.png","nicks":["金雌鹿"],"official":""},{"id":"c1798448806339410","series":"スポプリ","code":"SPP23423","name":"ゴールデンハインド","race":"23花仙锦标","note":"いざ大舞台へ（1、2）","img":"img/29_SPP23423.webp","date":"2023-04-23","qr":"img/qr_29_SPP23423.png","qr_ls":"img/qrls_29_SPP23423.png","nicks":["金雌鹿"],"official":""},{"id":"c179844887767219","series":"スポプリ","code":"SPP23423","name":"ゴールデンハインド","race":"23花仙锦标","note":"いざ大舞台へ（1、2）","img":"img/30_SPP23423.webp","date":"2023-04-23","qr":"img/qr_30_SPP23423.png","qr_ls":"img/qrls_30_SPP23423.png","nicks":["金雌鹿"],"official":""},{"id":"相卡_GLP00954","series":"相卡","code":"GLP00954","name":"マイネルグロン","race":"23东京ハイジャンプ","note":"","img":"img/31_GLP00954.webp","date":"2023-10-15","qr":"img/qr_31_GLP00954.png","qr_ls":"img/qrls_31_GLP00954.png","nicks":["古隆"],"official":""},{"id":"相卡_GLP01017","series":"相卡","code":"GLP01017","name":"マイネルグロン","race":"23中山大障碍","note":"","img":"img/32_GLP01017.webp","date":"2023-12-23","qr":"img/qr_32_GLP01017.png","qr_ls":"img/qrls_32_GLP01017.png","nicks":["古隆"],"official":""},{"id":"c1798448726524925","series":"スポプリ","code":"SPP23C23","name":"マイネルグロン","race":"23中山大障碍","note":"","img":"img/33_SPP23C23.webp","date":"2023-12-23","qr":"img/qr_33_SPP23C23.png","qr_ls":"img/qrls_33_SPP23C23.png","nicks":["古隆"],"official":""},{"id":"相卡_GLP01054","series":"相卡","code":"GLP01054","name":"マイネルグロン","race":"24阪神スプリングJ","note":"","img":"img/34_GLP01054.webp","date":"2024-03-09","qr":"img/qr_34_GLP01054.png","qr_ls":"img/qrls_34_GLP01054.png","nicks":["古隆"],"official":""},{"id":"c1798448514468622","series":"スポプリ","code":"SPP24309","name":"マイネルグロン","race":"24阪神スプリングJ","note":"圧勝（1、2）","img":"img/35_SPP24309.webp","date":"2024-03-09","qr":"img/qr_35_SPP24309.png","qr_ls":"img/qrls_35_SPP24309.png","nicks":["古隆"],"official":""},{"id":"c1798448578848391","series":"スポプリ","code":"SPP24309","name":"マイネルグロン","race":"24阪神スプリングJ","note":"圧勝（1、2）","img":"img/36_SPP24309.webp","date":"2024-03-09","qr":"img/qr_36_SPP24309.png","qr_ls":"img/qrls_36_SPP24309.png","nicks":["古隆"],"official":""},{"id":"c1798448592004143","series":"スポプリ","code":"SPP24109","name":"マイネルグロン","race":"年度障碍马","note":"","img":"img/37_SPP24109.webp","date":"2024-01-09","qr":"img/qr_37_SPP24109.png","qr_ls":"img/qrls_37_SPP24109.png","nicks":["古隆"],"official":""},{"id":"相卡_GLP01063","series":"相卡","code":"GLP01063","name":"メイショウタバル","race":"24每日杯","note":"","img":"img/38_GLP01063.webp","date":"2024-03-23","qr":"img/qr_38_GLP01063.png","qr_ls":"img/qrls_38_GLP01063.png","nicks":["田原"],"official":""},{"id":"相卡_GLP01130","series":"相卡","code":"GLP01130","name":"コガネノソラ","race":"24皇后锦标","note":"","img":"img/39_GLP01130.webp","date":"2024-07-28","qr":"img/qr_39_GLP01130.png","qr_ls":"img/qrls_39_GLP01130.png","nicks":["金空"],"official":""},{"id":"相卡_GLP01155","series":"相卡","code":"GLP01155","name":"メイショウタバル","race":"24神户新闻杯","note":"","img":"img/40_GLP01155.webp","date":"2024-09-22","qr":"img/qr_40_GLP01155.png","qr_ls":"img/qrls_40_GLP01155.png","nicks":["田原"],"official":""},{"id":"相卡_GLP01224","series":"相卡","code":"GLP01224","name":"フェアエールング","race":"25小仓牝马","note":"买大女士送金空的头","img":"img/41_GLP01224.webp","date":"2025-01-25","qr":"img/qr_41_GLP01224.png","qr_ls":"img/qrls_41_GLP01224.png","nicks":["尊敬"],"official":""},{"id":"c1798447491207642","series":"スポプリ","code":"SPP25125","name":"フェアエールング","race":"25小仓牝马","note":"","img":"img/42_SPP25125.webp","date":"2025-01-25","qr":"img/qr_42_SPP25125.png","qr_ls":"img/qrls_42_SPP25125.png","nicks":["尊敬"],"official":""},{"id":"相卡_GLP01258","series":"相卡","code":"GLP01258","name":"マイネルエンペラー","race":"25日经赏","note":"","img":"img/43_GLP01258.webp","date":"2025-03-29","qr":"img/qr_43_GLP01258.png","qr_ls":"img/qrls_43_GLP01258.png","nicks":["小皇帝"],"official":""},{"id":"スポプリ_SPP24323","series":"スポプリ","code":"SPP24323","name":"メイショウタバル","race":"24每日杯","note":"","img":"img/44_SPP24323.webp","date":"2024-03-23","qr":"img/qr_44_SPP24323.png","qr_ls":"img/qrls_44_SPP24323.png","nicks":["田原"],"official":""},{"id":"スポプリ_SPP24916","series":"スポプリ","code":"SPP24916","name":"ゴージャス","race":"新马战","note":"","img":"img/45_SPP24916.webp","date":"2024-09-16","qr":"img/qr_45_SPP24916.png","qr_ls":"img/qrls_45_SPP24916.png","nicks":["华丽"],"official":""},{"id":"スポプリ_SPP24922","series":"スポプリ","code":"SPP24922","name":"メイショウタバル","race":"24神户新闻杯","note":"","img":"img/46_SPP24922.webp","date":"2024-09-22","qr":"img/qr_46_SPP24922.png","qr_ls":"img/qrls_46_SPP24922.png","nicks":["田原"],"official":""},{"id":"スポプリ_SPP25329","series":"スポプリ","code":"SPP25329","name":"マイネルエンペラー","race":"25日经赏","note":"","img":"img/47_SPP25329.webp","date":"2025-03-29","qr":"img/qr_47_SPP25329.png","qr_ls":"img/qrls_47_SPP25329.png","nicks":["小皇帝"],"official":""},{"id":"麦昆·老黄金_GLP00642","series":"船·麦昆·老黄金","code":"GLP00642","name":"ステイゴールド","race":"01香港瓶","note":"","img":"img/48_GLP00642.webp","date":"2022-07-04","qr":"img/qr_48_GLP00642.png","qr_ls":"img/qrls_48_GLP00642.png","nicks":["老黄金"],"official":""},{"id":"麦昆·老黄金_GLP00825","series":"船·麦昆·老黄金","code":"GLP00825","name":"メジロマックイーン","race":"91天春","note":"","img":"img/49_GLP00825.webp","date":"2023-04-24","qr":"img/qr_49_GLP00825.png","qr_ls":"img/qrls_49_GLP00825.png","nicks":["麦昆"],"official":""},{"id":"麦昆·老黄金_GLP00809","series":"船·麦昆·老黄金","code":"GLP00809","name":"ゴールドシップ","race":"12皋月","note":"","img":"img/50_GLP00809.webp","date":"2023-04-10","qr":"img/qr_50_GLP00809.png","qr_ls":"img/qrls_50_GLP00809.png","nicks":["船"],"official":""},{"id":"麦昆·老黄金_GLP00924","series":"船·麦昆·老黄金","code":"GLP00924","name":"ゴールドシップ","race":"12菊花","note":"","img":"img/51_GLP00924.webp","date":"2023-09-13","qr":"img/qr_51_GLP00924.png","qr_ls":"img/qrls_51_GLP00924.png","nicks":["船"],"official":""},{"id":"麦昆·老黄金_GLP01015","series":"船·麦昆·老黄金","code":"GLP01015","name":"ゴールドシップ","race":"12有马","note":"","img":"img/52_GLP01015.webp","date":"2023-12-18","qr":"img/qr_52_GLP01015.png","qr_ls":"img/qrls_52_GLP01015.png","nicks":["船"],"official":""}],"prices":[{"label":"相卡 · L判（5寸）","price":"300円"},{"label":"相卡 · 2L判（7寸）","price":"500円"},{"label":"スポプリ · A4光泽纸","price":"250円"},{"label":"スポプリ · A3普通纸","price":"250円"}],"links":[{"label":"官方打印说明（教程）","url":"https://www.e-printservice.net/shohin/number"},{"label":"所有相卡地址","url":"https://www.e-printservice.net/content_detail/gallop-photo"},{"label":"スポプリ所有打印","url":"https://www.e-printservice.net/content_detail/spopri"}],"tips":[{"title":"相卡（GLP 编号）","items":["请选择日语，偷懒用中文，没有打印相卡的选项","准备大量硬币：711 只收 500 / 100 / 50 / 10 的硬币，不过可以刷 711 的 nanaco 卡","罗森可以收 1000 日元，硬币可收同上","全家可以收 1000 日元，硬币可收同上","daliy 只收硬币，硬币可收同上","打印相卡非常耗时间，建议挑个自己空的时间段","新增的 QR 打印码很方便，非常推荐"]},{"title":"スポプリ（SPP 编号）","items":["操作方法与相卡一样，输入编号即可","像素比较低，想象一下小图片硬要打成 A4 大小的感觉","输入编号后，是当天所有可以印的页面，需要核对标题选择想打的"]}],"mergedDefaults":true,"announce":"已为全部相卡与スポプリ维护 QR 码：7-11 用扫码版，全家/罗森用内容番号版（也可直接输入编号）。扫码打印很耗时间，建议留出充足时间；请使用日语界面。","upcoming":["优化搜索条件","增加实物图展示","增加中文版使用说明"]};
 const STORAGE_KEY = 'gallop-card-data-v1';
 const PUBLISH_MODE = true;
 const SERIES_ORDER = ['相卡', 'スポプリ', '船·麦昆·老黄金'];
@@ -501,16 +574,29 @@ function normalize(d) {
     series: (c.series === '麦昆·老黄金' ? '船·麦昆·老黄金' : (c.series || '相卡')),
     code: (c.code || '').toString(),
     name: c.name || '',
-    nick: c.nick || '',
+    nicks: Array.isArray(c.nicks) ? c.nicks.map(x => String(x)).filter(x => x.trim()) : (typeof c.nick === 'string' && c.nick ? [c.nick] : []),
+    official: (c.official || '').toString(),
     race: c.race || '',
     note: c.note || '',
     img: c.img || '',
     date: (c.date || '').toString(),
-    qr: c.qr || ''
+    qr: c.qr || '',
+    qr_ls: c.qr_ls || ''
   }));
   const dateByCode = {};
-  (DEFAULT_DATA.cards || []).forEach(dc => { if (dc.date) dateByCode[dc.code] = dc.date; });
-  out.cards.forEach(c => { if (!c.date && dateByCode[c.code]) c.date = dateByCode[c.code]; });
+  const lsByCode = {};
+  (DEFAULT_DATA.cards || []).forEach(dc => {
+    if (dc.date) dateByCode[dc.code] = dc.date;
+    if (dc.qr_ls) lsByCode[dc.series + '|' + dc.code] = dc.qr_ls;
+  });
+  out.cards.forEach(c => {
+    if (!c.date && dateByCode[c.code]) c.date = dateByCode[c.code];
+    if (!c.qr_ls) {
+      const k = c.series + '|' + c.code;
+      if (lsByCode[k]) c.qr_ls = lsByCode[k];
+      else if (lsByCode['相卡|' + c.code] && c.series === '相卡') c.qr_ls = lsByCode['相卡|' + c.code];
+    }
+  });
   out.mergedDefaults = !!d.mergedDefaults;
   return out;
 }
@@ -550,7 +636,7 @@ function saveData() {
 }
 
 let data = loadData();
-const state = { q: '', series: '全部', edit: false, filtered: [], lbIndex: -1, editingId: null, pendingImg: '', pendingImgChanged: false, sort: 'desc', pendingQr: '', active: {}, groups: [] };
+const state = { q: '', series: '全部', edit: false, filtered: [], lbIndex: -1, editingId: null, pendingImg: '', pendingImgChanged: false, sort: 'desc', pendingQr: '', pendingQrLs: '', active: {}, groups: [] };
 
 /* ---------- small helpers ---------- */
 function esc(s) {
@@ -613,7 +699,7 @@ function currentGroups() {
   });
   let groups = Array.from(map.values());
   if (q) {
-    groups = groups.filter(g => g.items.some(c => [c.code, c.name, c.nick, c.race, c.note].some(v => (v || '').toLowerCase().includes(q))));
+    groups = groups.filter(g => g.items.some(c => [c.code, c.name, c.official, (c.nicks || []).join(' '), c.race, c.note].some(v => (v || '').toLowerCase().includes(q))));
   }
   const cmp = (a, b) => {
     if (!a.date && !b.date) return 0;
@@ -637,7 +723,7 @@ function groupHtml(g) {
   const img = c.img
     ? '<img loading="lazy" src="' + esc(c.img) + '" alt="' + esc(c.code) + ' 预览">'
     : '<span class="no-img">暂无预览图</span>';
-  const qrCard = items.find(it => it.qr) || c;
+  const qrCard = items.find(it => it.qr || it.qr_ls) || c;
   const shownNote = sharedNoteOf(c);
   const thumbs = multi
     ? '<div class="thumbs">' + items.map((it, i) =>
@@ -657,10 +743,11 @@ function groupHtml(g) {
           '<span class="code">' + esc(g.code) + '</span>' +
         '</div>' +
         '<div class="code-btns">' +
-          '<button class="copy qr' + (qrCard.qr ? ' has' : ' gray') + '" data-action="qr">QR码</button>' +
+          '<button class="copy qr' + ((qrCard.qr || qrCard.qr_ls) ? ' has' : ' gray') + '" data-action="qr">QR码</button>' +
           '<button class="copy" data-action="copy">复制</button>' +
         '</div>' +
-        '<div class="nick">' + esc(c.nick) + '</div>' +
+        '<div class="nick">' + esc(displayNameOf(c)) + '</div>' +
+        (nickTextOf(c) && nickTextOf(c) !== displayNameOf(c) ? '<div class="off"><b>昵称</b>' + esc(nickTextOf(c)) + '</div>' : '') +
         '<div class="name">' + esc(c.name) + '</div>' +
         '<div class="race">' + esc(c.race) + '</div>' +
         (c.date ? '<div class="time">' + esc(c.date) + '</div>' : '') +
@@ -731,7 +818,9 @@ function openLightbox(index) {
   const img = $('lbImg');
   if (c.img) { img.src = c.img; img.style.display = 'block'; } else { img.style.display = 'none'; img.removeAttribute('src'); }
   $('lbCode').textContent = c.code;
-  $('lbNick').textContent = c.nick;
+  $('lbNick').textContent = displayNameOf(c);
+  $('lbOfficial').textContent = (nickTextOf(c) && nickTextOf(c) !== displayNameOf(c)) ? ('昵称：' + nickTextOf(c)) : '';
+  $('lbOfficial').style.display = $('lbOfficial').textContent ? 'block' : 'none';
   $('lbName').textContent = c.name;
   $('lbRace').textContent = c.race;
   const note = $('lbNote');
@@ -741,9 +830,9 @@ function openLightbox(index) {
   lbTime.textContent = c.date || '';
   lbTime.style.display = c.date ? 'block' : 'none';
   const lbGroup = state.groups.find(gr => gr.key === c.series + '|' + c.code) || null;
-  const lbQrCard = (lbGroup && lbGroup.items.find(it => it.qr)) || c;
+  const lbQrCard = (lbGroup && lbGroup.items.find(it => it.qr || it.qr_ls)) || c;
   $('lbQr').style.display = '';
-  $('lbQr').classList.toggle('gray', !lbQrCard.qr);
+  $('lbQr').classList.toggle('gray', !(lbQrCard.qr || lbQrCard.qr_ls));
   $('lightbox').classList.add('show');
   document.body.style.overflow = 'hidden';
 }
@@ -771,15 +860,19 @@ function openModal(card) {
   $('fSeries').value = card ? card.series : (state.series === '全部' ? seriesList()[0] : state.series);
   $('fCode').value = card ? card.code : '';
   $('fName').value = card ? card.name : '';
-  $('fNick').value = card ? card.nick : '';
+  $('fOfficial').value = card ? (card.official || '') : '';
+  $('fNick').value = card ? ((card.nicks || []).join(' / ')) : '';
   $('fRace').value = card ? card.race : '';
   $('fDate').value = card ? (card.date || '') : '';
   $('fNote').value = card ? sharedNoteOf(card) : '';
   state.pendingQr = card ? (card.qr || '') : '';
+  state.pendingQrLs = card ? (card.qr_ls || '') : '';
   $('fImgFile').value = '';
   $('fQrFile').value = '';
+  $('fQrLsFile').value = '';
   updateImgPreview();
   updateQrPreview();
+  updateQrLsPreview();
   $('editModal').classList.add('show');
   setTimeout(() => $('fCode').focus(), 30);
 }
@@ -788,6 +881,7 @@ function closeModal() {
   state.editingId = null;
   state.pendingImg = '';
   state.pendingQr = '';
+  state.pendingQrLs = '';
 }
 function updateImgPreview() {
   const pv = $('fImgPv');
@@ -798,6 +892,11 @@ function updateQrPreview() {
   const pv = $('fQrPv');
   if (state.pendingQr) { pv.src = state.pendingQr; pv.style.display = 'block'; $('fQrClear').style.display = 'inline-block'; }
   else { pv.style.display = 'none'; pv.removeAttribute('src'); $('fQrClear').style.display = 'none'; }
+}
+function updateQrLsPreview() {
+  const pv = $('fQrLsPv');
+  if (state.pendingQrLs) { pv.src = state.pendingQrLs; pv.style.display = 'block'; $('fQrLsClear').style.display = 'inline-block'; }
+  else { pv.style.display = 'none'; pv.removeAttribute('src'); $('fQrLsClear').style.display = 'none'; }
 }
 function readQrImage(file, cb) {
   if (!file || !file.type.startsWith('image/')) { toast('请选择图片文件'); return; }
@@ -822,6 +921,15 @@ function readQrImage(file, cb) {
   reader.onerror = () => toast('图片读取失败');
   reader.readAsDataURL(file);
 }
+function displayNameOf(c) {
+  const official = (c.official || '').trim();
+  if (official) return official;
+  const nicks = (c.nicks || []).filter(x => (x || '').trim());
+  return nicks.length ? nicks[0].trim() : '';
+}
+function nickTextOf(c) {
+  return (c.nicks || []).filter(x => (x || '').trim()).join(' / ');
+}
 function sharedNoteOf(c) {
   if (c.series !== 'スポプリ') return c.note || '';
   const g = state.groups.find(gr => gr.key === c.series + '|' + c.code);
@@ -831,14 +939,26 @@ function sharedNoteOf(c) {
   }
   return c.note || '';
 }
+let qrCurrentCard = null;
+function showQrTab(which) {
+  document.querySelectorAll('#qrTabs .qr-tab').forEach(b => b.classList.toggle('on', b.dataset.qrTab === which));
+  $('qrPaneFx').style.display = which === 'fx' ? 'block' : 'none';
+  $('qrPaneLs').style.display = which === 'ls' ? 'block' : 'none';
+}
 function openQr(card) {
-  $('qrCaption').textContent = '「' + card.code + '」打印用 QR 码' + (card.nick ? ' · ' + card.nick : '');
+  qrCurrentCard = card;
+  $('qrCaption').textContent = '「' + card.code + '」打印用 QR 码' + ((card.nicks && card.nicks.length) ? ' · ' + card.nicks[0] : '');
   const img = $('qrImg'), empty = $('qrEmpty');
   if (card.qr) { img.src = card.qr; img.style.display = 'block'; empty.style.display = 'none'; }
   else { img.style.display = 'none'; img.removeAttribute('src'); empty.style.display = 'block'; }
+  const img2 = $('qrImgLs'), empty2 = $('qrEmptyLs');
+  if (card.qr_ls) { img2.src = card.qr_ls; img2.style.display = 'block'; empty2.style.display = 'none'; }
+  else { img2.style.display = 'none'; img2.removeAttribute('src'); empty2.style.display = 'block'; }
+  // 默认：有 7-11 码就显示 7-11，否则显示全家/罗森
+  showQrTab(card.qr ? 'fx' : (card.qr_ls ? 'ls' : 'fx'));
   $('qrModal').classList.add('show');
 }
-function closeQr() { $('qrModal').classList.remove('show'); }
+function closeQr() { $('qrModal').classList.remove('show'); qrCurrentCard = null; }
 function readAndCompressImage(file, cb) {
   if (!file || !file.type.startsWith('image/')) { toast('请选择图片文件'); return; }
   const reader = new FileReader();
@@ -904,6 +1024,40 @@ function saveAnnounce() {
   render();
   toast('公告已保存');
 }
+function openBatchNameModal() {
+  const names = [];
+  data.cards.forEach(c => { const n = (c.name || '').trim(); if (n && names.indexOf(n) < 0) names.push(n); });
+  $('bmList').innerHTML = names.length ? names.map(n => {
+    const cnt = data.cards.filter(c => (c.name || '').trim() === n).length;
+    const sample = data.cards.find(c => (c.name || '').trim() === n);
+    const disp = displayNameOf(sample);
+    return '<label class="bm-row"><input type="checkbox" value="' + esc(n) + '">' +
+      '<span class="bm-name">' + esc(n) + '</span>' +
+      '<span class="bm-meta">' + cnt + ' 条' + (disp ? ' · ' + esc(disp) : '') + '</span></label>';
+  }).join('') : '<div class="qr-empty">还没有相卡数据</div>';
+  $('bmOfficial').value = '';
+  $('bmNick').value = '';
+  $('batchModal').classList.add('show');
+}
+function closeBatchNameModal() { $('batchModal').classList.remove('show'); }
+function applyBatchName() {
+  const names = Array.prototype.slice.call(document.querySelectorAll('#bmList input:checked')).map(x => x.value);
+  if (!names.length) { toast('请先勾选要修改的日文名'); return; }
+  const official = $('bmOfficial').value.trim();
+  const nicks = $('bmNick').value.split(/[\/／、,，]/).map(s => s.trim()).filter(Boolean);
+  if (!official && !nicks.length) { toast('请至少填写官方译名或昵称'); return; }
+  let changed = 0;
+  data.cards.forEach(c => {
+    if (names.indexOf((c.name || '').trim()) < 0) return;
+    if (official) c.official = official;
+    if (nicks.length) c.nicks = nicks.slice();
+    changed++;
+  });
+  saveData();
+  closeBatchNameModal();
+  render();
+  toast('已更新 ' + changed + ' 条记录（' + names.length + ' 个日文名）');
+}
 function openInfoModal() {
   state.infoDraft = clone({ prices: data.prices, links: data.links, tips: data.tips, upcoming: data.upcoming || [] });
   renderInfoEditor();
@@ -961,12 +1115,14 @@ function saveCard() {
     series: $('fSeries').value,
     code: code,
     name: $('fName').value.trim(),
-    nick: $('fNick').value.trim(),
+    nicks: $('fNick').value.split(/[\/／、,，]/).map(s => s.trim()).filter(Boolean),
+    official: $('fOfficial').value.trim(),
     race: $('fRace').value.trim(),
     note: $('fNote').value.trim(),
     img: state.pendingImg,
     date: $('fDate').value,
-    qr: state.pendingQr
+    qr: state.pendingQr,
+    qr_ls: state.pendingQrLs
   };
   const dup = data.cards.find(c => c.code.toLowerCase() === code.toLowerCase() && c.series === payload.series && c.id !== payload.id);
   if (dup && !confirm('「' + payload.series + '」中已存在编号 ' + code + '，仍要保存吗？')) return;
@@ -1016,8 +1172,8 @@ $('grid').addEventListener('click', (e) => {
   }
   if (act === 'copy') { copyText(card.code); return; }
   if (act === 'qr') {
-    const qrTarget = (group && group.items.find(it => it.qr)) || card;
-    if (!qrTarget.qr) { toast('该编号的 QR 码暂未维护'); return; }
+    const qrTarget = (group && group.items.find(it => it.qr || it.qr_ls)) || card;
+    if (!qrTarget.qr && !qrTarget.qr_ls) { toast('该编号的 QR 码暂未维护'); return; }
     openQr(qrTarget);
     return;
   }
@@ -1031,12 +1187,14 @@ $('grid').addEventListener('click', (e) => {
         series: src.series,
         code: src.code,
         name: src.name,
-        nick: src.nick,
+        nicks: (src.nicks || []).slice(),
+        official: src.official || '',
         race: src.race,
         note: src.note,
         date: src.date,
         img: '',
-        qr: ''
+        qr: '',
+        qr_ls: ''
       });
       saveData(); render();
       toast('已拷贝一条记录（图片未复制），请修改编号、比赛等信息');
@@ -1044,7 +1202,7 @@ $('grid').addEventListener('click', (e) => {
     }
     if (act === 'edit') { openModal(card); return; }
     if (act === 'del') {
-      if (confirm('确定删除「' + card.code + ' ' + (card.nick || card.name) + '」吗？')) {
+      if (confirm('确定删除「' + card.code + ' ' + ((card.nicks && card.nicks.length ? card.nicks[0] : '') || card.name) + '」吗？')) {
         data.cards = data.cards.filter(c => c.id !== id);
         saveData(); render(); toast('已删除');
       }
@@ -1084,8 +1242,20 @@ $('fQrClear').addEventListener('click', () => {
   $('fQrFile').value = '';
   updateQrPreview();
 });
+$('fQrLsFile').addEventListener('change', (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  readQrImage(f, (dataUrl) => { state.pendingQrLs = dataUrl; updateQrLsPreview(); });
+});
+$('fQrLsClear').addEventListener('click', () => {
+  state.pendingQrLs = '';
+  $('fQrLsFile').value = '';
+  updateQrLsPreview();
+});
 $('qrModal').addEventListener('click', (e) => {
-  if (e.target === $('qrModal') || e.target.closest('#qrClose')) closeQr();
+  if (e.target === $('qrModal') || e.target.closest('#qrClose')) { closeQr(); return; }
+  const tab = e.target.closest('#qrTabs .qr-tab');
+  if (tab) showQrTab(tab.dataset.qrTab);
 });
 
 $('lightbox').addEventListener('click', (e) => {
@@ -1101,8 +1271,8 @@ $('lightbox').addEventListener('click', (e) => {
     const c = state.filtered[state.lbIndex];
     if (c) {
       const g = state.groups.find(gr => gr.key === c.series + '|' + c.code) || null;
-      const q = (g && g.items.find(it => it.qr)) || c;
-      if (q.qr) openQr(q); else toast('该编号的 QR 码暂未维护');
+      const q = (g && g.items.find(it => it.qr || it.qr_ls)) || c;
+      if (q.qr || q.qr_ls) openQr(q); else toast('该编号的 QR 码暂未维护');
     }
   }
 });
@@ -1117,6 +1287,10 @@ document.addEventListener('keydown', (e) => {
   }
   if ($('annModal').classList.contains('show')) {
     if (e.key === 'Escape') closeAnnModal();
+    return;
+  }
+  if ($('batchModal').classList.contains('show')) {
+    if (e.key === 'Escape') closeBatchNameModal();
     return;
   }
   if ($('lightbox').classList.contains('show')) {
@@ -1134,6 +1308,10 @@ $('btnDoneEdit').addEventListener('click', () => { state.edit = false; render();
 $('btnAddCard').addEventListener('click', () => openModal(null));
 $('btnEditInfo').addEventListener('click', openInfoModal);
 $('btnEditAnn').addEventListener('click', openAnnModal);
+$('btnBatchName').addEventListener('click', openBatchNameModal);
+$('bmCancel').addEventListener('click', closeBatchNameModal);
+$('bmApply').addEventListener('click', applyBatchName);
+$('batchModal').addEventListener('click', (e) => { if (e.target === $('batchModal')) closeBatchNameModal(); });
 $('btnAnnCancel').addEventListener('click', closeAnnModal);
 $('btnAnnSave').addEventListener('click', saveAnnounce);
 $('annModal').addEventListener('click', (e) => { if (e.target === $('annModal')) closeAnnModal(); });
